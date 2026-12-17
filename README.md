@@ -552,7 +552,8 @@ Valid Vault exists to keep personal data off other people's servers. Requiring a
 
 Valid Vault keeps every password on your own devices, with no vendor server holding a copy. For clinics, contractors, and any team that treats cloud-stored credentials as a liability, your data stays under your control.
 
-* **Free for personal vaults:** Every employee can use Valid Vault free for their own passwords. Sharing company logins, adding and removing staff, and setting company rules is Valid Vault Enterprise, licensed per user.
+* **Valid Vault Enterprise:** IT creates every company login, each vault is an encrypted file on the company's own share, signed by IT, and employees fill logins with their fingerprint. Employees never need to know, type, or share a password. Deployed to Chrome and Edge through Group Policy, with no password server to run. $7 per seat per month.
+* **Free for personal vaults:** Every employee can use Valid Vault free for their own passwords. Company logins are Valid Vault Enterprise.
 * **Deployment help:** setting up Valid Vault across your staff's browsers and Android phones, with a plan for backups and for moving vaults between devices
 * **Direct support:** questions and issues go straight to the engineer who wrote the code
 
