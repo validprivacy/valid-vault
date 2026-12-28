@@ -10,6 +10,8 @@ const SHARED_HOST_SUFFIXES = new Set(['github.io', 'gitlab.io', 'herokuapp.com',
 const UNGROUPED_HOST_SUFFIXES = new Set(['amazonaws.com'])
 const IPV4_PATTERN = /^\d{1,3}(\.\d{1,3}){3}$/
 const APP_PACKAGE_PATTERN = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/
+const APP_PAGE_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
+const MAX_APP_LINK_PAGES = 16
 const IMPORTED_LINK_STAMP = 1
 
 function retirePassword(cred, oldPassword, now) {
@@ -98,8 +100,17 @@ function isValidAppLinks(links) {
     if (link.deleted !== undefined && link.deleted !== true) return false
     if (!link.deleted && (typeof link.site !== 'string' || !link.site)) return false
     if (link.cert !== undefined && typeof link.cert !== 'string') return false
+    if (link.webDomains !== undefined && !isValidAppLinkPages(link)) return false
   }
   return true
+}
+
+function isValidAppLinkPages(link) {
+  const pages = link.webDomains
+  if (!Array.isArray(pages) || !pages.length || pages.length > MAX_APP_LINK_PAGES) return false
+  if (typeof link.cert !== 'string' || !link.cert) return false
+  if (new Set(pages).size !== pages.length) return false
+  return pages.every((page) => typeof page === 'string' && APP_PAGE_PATTERN.test(page))
 }
 
 function isValidVaultTree(value) {
@@ -717,20 +728,43 @@ async function listAppLinks(masterKey) {
   return liveAppLinks(await readVaultTree(masterKey))
 }
 
+function liveAppLinkPages(tree) {
+  const out = {}
+  for (const [pkg, link] of Object.entries(tree.appLinks || {})) {
+    if (!link.deleted && Array.isArray(link.webDomains)) out[pkg] = link.webDomains.slice()
+  }
+  return out
+}
+
+async function listAppLinkPages(masterKey) {
+  return liveAppLinkPages(await readVaultTree(masterKey))
+}
+
+function appLinkPage(webDomain) {
+  const page = typeof webDomain === 'string' ? webDomain.trim().toLowerCase() : ''
+  return APP_PAGE_PATTERN.test(page) ? page : ''
+}
+
 function nextStamp(previous) {
   const now = Date.now()
   return previous && typeof previous.updatedAt === 'number' && previous.updatedAt >= now ? previous.updatedAt + 1 : now
 }
 
-async function setAppLink(pkg, site, masterKey, cert) {
+async function setAppLink(pkg, site, masterKey, cert, webDomain) {
   if (!APP_PACKAGE_PATTERN.test(pkg) || typeof site !== 'string' || !site) throw new Error('Invalid app link')
+  const certValue = typeof cert === 'string' ? cert : ''
+  const page = webDomain === undefined || webDomain === '' ? '' : appLinkPage(webDomain)
+  if (webDomain !== undefined && webDomain !== '' && (!page || !certValue)) throw new Error('Invalid app link')
   const tree = await readVaultTree(masterKey)
   const links = Object.assign({}, tree.appLinks || {})
   const previous = links[pkg]
-  const certValue = typeof cert === 'string' ? cert : ''
-  if (previous && !previous.deleted && previous.site === site && (previous.cert || '') === certValue) return
+  const same = previous && !previous.deleted && previous.site === site && (previous.cert || '') === certValue
+  const pages = same && Array.isArray(previous.webDomains) ? previous.webDomains.slice() : []
+  if (same && (!page || pages.includes(page))) return
+  if (page) pages.push(page)
   links[pkg] = { id: pkg, site, updatedAt: nextStamp(previous) }
   if (certValue) links[pkg].cert = certValue
+  if (pages.length) links[pkg].webDomains = pages.slice(-MAX_APP_LINK_PAGES)
   tree.appLinks = links
   await writeVaultTree(tree, masterKey)
 }
@@ -1070,6 +1104,8 @@ export {
   setAppLink,
   removeAppLink,
   listAppLinks,
+  listAppLinkPages,
+  appLinkPage,
   mergeVaults,
   mergeRecordLists,
   laterRecord,

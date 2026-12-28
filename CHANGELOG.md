@@ -5,6 +5,21 @@ All notable changes to Valid Vault will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.5] - 2026-12-28
+
+Apps that show their login inside the app, like many banking apps, remember the site you linked them to, the private browser's tracker list is refreshed, and the build tools are updated.
+
+### Fixed
+
+* **Linked apps stay linked.** An app that shows its sign-in as a web page inside the app now remembers the site you pick for that page, so it fills after your fingerprint without asking again. The link is kept for that app and that page address only, and only while the app has the same signature, so a different page inside the same app still asks first. Settings lists the page addresses each linked app fills.
+* **App signatures on newer Android versions.** Valid Vault can now read which installed app is asking to be filled, so it shows the app's name and ties each link to the app's signature. An app linked before this asks once more, then fills only into that same app.
+
+### Changed
+
+* **Tracker list refreshed.** The private browser's EasyPrivacy and EasyList domain list is rebuilt from the current EasyList repository, with the snapshot date in its notice. blocklist.js now writes the snapshot date and version into the notice itself.
+* **Build tools updated.** The Capacitor CLI's build dependencies are updated to versions with current security fixes, so the dependency audit on every push passes again.
+* **Android version.** The Android version code moves to 33.
+
 ## [0.9.4.8] - 2026-11-23
 
 The Android private browser can save the page you are on as a bookmark.

@@ -575,7 +575,7 @@
           <div class="body">
             <p>Turn it on in Settings, Autofill, Turn on, then choose Valid Vault. In Chrome, also turn on Settings, Passwords, Autofill using another service.</p>
             <p>Tap a login field and choose Valid Vault from the suggestions. Confirm with your fingerprint, device PIN, or password. With one saved login for the site it fills right away; with several, pick the one you want. Only that login is handed to Android.</p>
-            <p>In browsers, Valid Vault matches the website the same way the extension does. Apps only tell Android their name, so the first time you fill in an app you pick which saved site it belongs to. Settings, Linked apps lists these links and lets you remove one.</p>
+            <p>In browsers, Valid Vault matches the website the same way the extension does. Apps only tell Android their name, so the first time you fill in an app you pick which saved site it belongs to. If the app shows its sign-in as a web page inside the app, Valid Vault remembers your pick for that page address in that app. Settings, Linked apps lists these links and lets you remove one.</p>
             <p>When you sign in somewhere new, Android offers to save the login to Valid Vault. Confirm with your fingerprint and it is encrypted like any other login.</p>
             <p>A code box for two-factor authentication shows Valid Vault in the suggestions too. Pick it, confirm, and the current code for that login fills in. Valid Vault never puts a code on the clipboard.</p>
             <p>To save a page from any app as a bookmark, tap Share and choose Valid Vault.</p>
@@ -10818,7 +10818,7 @@ self.onmessage = (event) => {
 <script>
 (function () {
 'use strict'
-const VALID_VAULT_VERSION = "0.9.4.8"
+const VALID_VAULT_VERSION = "0.9.5"
 const __modules = Object.create(null)
 __modules["extension/crypto.js"] = (function () {
 const SALT_LENGTH = 16
@@ -12106,6 +12106,8 @@ const SHARED_HOST_SUFFIXES = new Set(['github.io', 'gitlab.io', 'herokuapp.com',
 const UNGROUPED_HOST_SUFFIXES = new Set(['amazonaws.com'])
 const IPV4_PATTERN = /^\d{1,3}(\.\d{1,3}){3}$/
 const APP_PACKAGE_PATTERN = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/
+const APP_PAGE_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
+const MAX_APP_LINK_PAGES = 16
 const IMPORTED_LINK_STAMP = 1
 
 function retirePassword(cred, oldPassword, now) {
@@ -12194,8 +12196,17 @@ function isValidAppLinks(links) {
     if (link.deleted !== undefined && link.deleted !== true) return false
     if (!link.deleted && (typeof link.site !== 'string' || !link.site)) return false
     if (link.cert !== undefined && typeof link.cert !== 'string') return false
+    if (link.webDomains !== undefined && !isValidAppLinkPages(link)) return false
   }
   return true
+}
+
+function isValidAppLinkPages(link) {
+  const pages = link.webDomains
+  if (!Array.isArray(pages) || !pages.length || pages.length > MAX_APP_LINK_PAGES) return false
+  if (typeof link.cert !== 'string' || !link.cert) return false
+  if (new Set(pages).size !== pages.length) return false
+  return pages.every((page) => typeof page === 'string' && APP_PAGE_PATTERN.test(page))
 }
 
 function isValidVaultTree(value) {
@@ -12813,20 +12824,43 @@ async function listAppLinks(masterKey) {
   return liveAppLinks(await readVaultTree(masterKey))
 }
 
+function liveAppLinkPages(tree) {
+  const out = {}
+  for (const [pkg, link] of Object.entries(tree.appLinks || {})) {
+    if (!link.deleted && Array.isArray(link.webDomains)) out[pkg] = link.webDomains.slice()
+  }
+  return out
+}
+
+async function listAppLinkPages(masterKey) {
+  return liveAppLinkPages(await readVaultTree(masterKey))
+}
+
+function appLinkPage(webDomain) {
+  const page = typeof webDomain === 'string' ? webDomain.trim().toLowerCase() : ''
+  return APP_PAGE_PATTERN.test(page) ? page : ''
+}
+
 function nextStamp(previous) {
   const now = Date.now()
   return previous && typeof previous.updatedAt === 'number' && previous.updatedAt >= now ? previous.updatedAt + 1 : now
 }
 
-async function setAppLink(pkg, site, masterKey, cert) {
+async function setAppLink(pkg, site, masterKey, cert, webDomain) {
   if (!APP_PACKAGE_PATTERN.test(pkg) || typeof site !== 'string' || !site) throw new Error('Invalid app link')
+  const certValue = typeof cert === 'string' ? cert : ''
+  const page = webDomain === undefined || webDomain === '' ? '' : appLinkPage(webDomain)
+  if (webDomain !== undefined && webDomain !== '' && (!page || !certValue)) throw new Error('Invalid app link')
   const tree = await readVaultTree(masterKey)
   const links = Object.assign({}, tree.appLinks || {})
   const previous = links[pkg]
-  const certValue = typeof cert === 'string' ? cert : ''
-  if (previous && !previous.deleted && previous.site === site && (previous.cert || '') === certValue) return
+  const same = previous && !previous.deleted && previous.site === site && (previous.cert || '') === certValue
+  const pages = same && Array.isArray(previous.webDomains) ? previous.webDomains.slice() : []
+  if (same && (!page || pages.includes(page))) return
+  if (page) pages.push(page)
   links[pkg] = { id: pkg, site, updatedAt: nextStamp(previous) }
   if (certValue) links[pkg].cert = certValue
+  if (pages.length) links[pkg].webDomains = pages.slice(-MAX_APP_LINK_PAGES)
   tree.appLinks = links
   await writeVaultTree(tree, masterKey)
 }
@@ -13143,7 +13177,7 @@ async function importLogins(entries, masterKey, decide, links) {
   }
   return Object.assign({ cancelled: false, fileDuplicates: dedup.dropped, previousUntil }, stats)
 }
-return Object.freeze({ "ensureVault": ensureVault, "saveCredential": saveCredential, "getCredentials": getCredentials, "getRelatedCredentials": getRelatedCredentials, "relatedCredentials": relatedCredentials, "siteOf": siteOf, "updateCredential": updateCredential, "deleteCredential": deleteCredential, "noteCredentialUse": noteCredentialUse, "restorePreviousPassword": restorePreviousPassword, "previewLoginImport": previewLoginImport, "previewLoginImportFor": previewLoginImportFor, "matchImportedApps": matchImportedApps, "matchImportedAppsFor": matchImportedAppsFor, "isPublicSuffix": isPublicSuffix, "importLogins": importLogins, "previousExpiresAt": previousExpiresAt, "PREVIOUS_KEEP_MS": PREVIOUS_KEEP_MS, "setAppLink": setAppLink, "removeAppLink": removeAppLink, "listAppLinks": listAppLinks, "mergeVaults": mergeVaults, "mergeRecordLists": mergeRecordLists, "laterRecord": laterRecord, "sameCredentials": sameCredentials, "migrateLegacyVault": migrateLegacyVault, "rowIsBound": rowIsBound, "readVaultTree": readVaultTree, "writeVaultTree": writeVaultTree, "decryptAnyRowToTree": decryptAnyRowToTree })
+return Object.freeze({ "ensureVault": ensureVault, "saveCredential": saveCredential, "getCredentials": getCredentials, "getRelatedCredentials": getRelatedCredentials, "relatedCredentials": relatedCredentials, "siteOf": siteOf, "updateCredential": updateCredential, "deleteCredential": deleteCredential, "noteCredentialUse": noteCredentialUse, "restorePreviousPassword": restorePreviousPassword, "previewLoginImport": previewLoginImport, "previewLoginImportFor": previewLoginImportFor, "matchImportedApps": matchImportedApps, "matchImportedAppsFor": matchImportedAppsFor, "isPublicSuffix": isPublicSuffix, "importLogins": importLogins, "previousExpiresAt": previousExpiresAt, "PREVIOUS_KEEP_MS": PREVIOUS_KEEP_MS, "setAppLink": setAppLink, "removeAppLink": removeAppLink, "listAppLinks": listAppLinks, "listAppLinkPages": listAppLinkPages, "appLinkPage": appLinkPage, "mergeVaults": mergeVaults, "mergeRecordLists": mergeRecordLists, "laterRecord": laterRecord, "sameCredentials": sameCredentials, "migrateLegacyVault": migrateLegacyVault, "rowIsBound": rowIsBound, "readVaultTree": readVaultTree, "writeVaultTree": writeVaultTree, "decryptAnyRowToTree": decryptAnyRowToTree })
 })()
 
 __modules["extension/webcreds.js"] = (function () {
@@ -21063,6 +21097,17 @@ function linkMatchesApp(link, req) {
   return !!req.appCert && link.cert === req.appCert
 }
 
+function isLinkableAppPage(req) {
+  return !!req.packageName && !req.isBrowser && !req.domain && !!passwords.appLinkPage(req.webDomain) && !!req.appCert
+}
+
+function appPageLink(tree, req) {
+  const link = (tree.appLinks || {})[req.packageName]
+  if (!link || link.deleted || !link.cert) return { link: null, matches: false }
+  const matches = link.cert === req.appCert && Array.isArray(link.webDomains) && link.webDomains.includes(passwords.appLinkPage(req.webDomain))
+  return { link, matches }
+}
+
 function fillPickTitle(req) {
   if (req.domain) return 'No saved login for ' + req.domain
   return 'Which site is ' + (req.appLabel || req.packageName) + ' for?'
@@ -21070,7 +21115,7 @@ function fillPickTitle(req) {
 
 function fillPickNote(req, linkable) {
   if (req.domain) return 'Pick a saved site to use this time.'
-  if (req.webDomain) return 'This is a web page inside ' + (req.appLabel || req.packageName) + ', reported as ' + req.webDomain + '. Pick a site only if you trust the page. Nothing is remembered.'
+  if (req.webDomain) return 'This is a web page inside ' + (req.appLabel || req.packageName) + ', reported as ' + req.webDomain + '. Pick a site only if you trust the page. ' + (linkable ? 'Valid Vault remembers your choice for this page in this app, encrypted in your vault.' : 'Nothing is remembered.')
   if (req.isBrowser) return 'This browser did not say which site is open. Pick a site to use this time. Nothing is remembered.'
   return linkable ? 'Valid Vault remembers your choice for this app, encrypted in your vault.' : 'Pick a saved site to use this time.'
 }
@@ -21234,6 +21279,7 @@ async function runFill(req, mk) {
   const usable = (login) => !otpOnly || !!(login.totp && totp.isTotpConfig(login.totp))
   const sites = liveSitesOf(tree).filter((candidate) => liveLoginsAt(tree, candidate).some(usable))
   const linkable = isLinkableApp(req)
+  const pageLinkable = isLinkableAppPage(req)
   if (otpOnly) fillHeader('Fill a 2FA code', req.domain || req.appLabel || req.packageName || '')
   let site = null
   let warning = ''
@@ -21244,6 +21290,12 @@ async function runFill(req, mk) {
     if (link && !link.deleted && sites.includes(link.site)) {
       if (linkMatchesApp(link, req)) site = link.site
       else warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
+    }
+  } else if (pageLinkable) {
+    const { link, matches } = appPageLink(tree, req)
+    if (link && sites.includes(link.site)) {
+      if (matches) site = link.site
+      else if (link.cert !== req.appCert) warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
     }
   }
   if (site && linkable) {
@@ -21280,11 +21332,14 @@ async function runFill(req, mk) {
   }
   if (!site) {
     if (!sites.length) { fillMsg(otpOnly ? 'There are no 2FA codes saved yet. Add a setup key to a login in Valid Vault first.' : 'There are no saved logins yet. Add one in Valid Vault first.', 'error'); return }
-    fillHeader(fillPickTitle(req), warning || fillPickNote(req, linkable && !otpOnly))
+    fillHeader(fillPickTitle(req), warning || fillPickNote(req, (linkable || pageLinkable) && !otpOnly))
     site = await chooseSite(sites, false)
     clearFillBody()
     if (linkable && !otpOnly) {
       try { await passwords.setAppLink(req.packageName, site, mk, req.appCert) } catch (e) {}
+    }
+    if (pageLinkable && !otpOnly) {
+      try { await passwords.setAppLink(req.packageName, site, mk, req.appCert, req.webDomain) } catch (e) {}
     }
   }
   const logins = liveLoginsAt(tree, site).filter(usable)
@@ -21304,6 +21359,7 @@ async function saveSite(req, mk) {
   const sites = liveSitesOf(tree)
   if (req.domain) return matchSite(req.domain, sites) || req.domain
   const linkable = isLinkableApp(req)
+  const pageLinkable = isLinkableAppPage(req)
   let warning = ''
   if (linkable) {
     const link = (tree.appLinks || {})[req.packageName]
@@ -21311,11 +21367,16 @@ async function saveSite(req, mk) {
       if (linkMatchesApp(link, req)) return link.site
       warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
     }
+  } else if (pageLinkable) {
+    const { link, matches } = appPageLink(tree, req)
+    if (link && matches) return link.site
+    if (link && link.cert !== req.appCert) warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
   }
-  fillHeader(fillPickTitle(req), warning || (linkable ? 'Pick a saved site or type a new one. Valid Vault remembers this for the app, encrypted in your vault.' : fillPickNote(req, false)))
+  fillHeader(fillPickTitle(req), warning || (linkable ? 'Pick a saved site or type a new one. Valid Vault remembers this for the app, encrypted in your vault.' : fillPickNote(req, pageLinkable)))
   const site = await chooseSite(sites, true)
   clearFillBody()
   if (linkable) await passwords.setAppLink(req.packageName, site, mk, req.appCert)
+  if (pageLinkable) await passwords.setAppLink(req.packageName, site, mk, req.appCert, req.webDomain)
   return site
 }
 
@@ -21418,7 +21479,11 @@ async function loadAutofillSettings() {
   list.textContent = ''
   if (!key()) return
   let links = {}
-  try { links = await passwords.listAppLinks(key()) } catch (e) { return }
+  let pages = {}
+  try {
+    links = await passwords.listAppLinks(key())
+    pages = await passwords.listAppLinkPages(key())
+  } catch (e) { return }
   const packages = Object.keys(links).sort()
   if (!packages.length) { list.appendChild(el('div', 'empty', 'No linked apps yet.')); return }
   for (const pkg of packages) {
@@ -21435,6 +21500,7 @@ async function loadAutofillSettings() {
     }))
     head.appendChild(actions)
     row.appendChild(head)
+    if (pages[pkg] && pages[pkg].length) row.appendChild(el('div', 'note', 'Also fills its web pages on ' + pages[pkg].join(', ')))
     list.appendChild(row)
   }
 }

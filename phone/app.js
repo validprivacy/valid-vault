@@ -2287,6 +2287,17 @@ function linkMatchesApp(link, req) {
   return !!req.appCert && link.cert === req.appCert
 }
 
+function isLinkableAppPage(req) {
+  return !!req.packageName && !req.isBrowser && !req.domain && !!passwords.appLinkPage(req.webDomain) && !!req.appCert
+}
+
+function appPageLink(tree, req) {
+  const link = (tree.appLinks || {})[req.packageName]
+  if (!link || link.deleted || !link.cert) return { link: null, matches: false }
+  const matches = link.cert === req.appCert && Array.isArray(link.webDomains) && link.webDomains.includes(passwords.appLinkPage(req.webDomain))
+  return { link, matches }
+}
+
 function fillPickTitle(req) {
   if (req.domain) return 'No saved login for ' + req.domain
   return 'Which site is ' + (req.appLabel || req.packageName) + ' for?'
@@ -2294,7 +2305,7 @@ function fillPickTitle(req) {
 
 function fillPickNote(req, linkable) {
   if (req.domain) return 'Pick a saved site to use this time.'
-  if (req.webDomain) return 'This is a web page inside ' + (req.appLabel || req.packageName) + ', reported as ' + req.webDomain + '. Pick a site only if you trust the page. Nothing is remembered.'
+  if (req.webDomain) return 'This is a web page inside ' + (req.appLabel || req.packageName) + ', reported as ' + req.webDomain + '. Pick a site only if you trust the page. ' + (linkable ? 'Valid Vault remembers your choice for this page in this app, encrypted in your vault.' : 'Nothing is remembered.')
   if (req.isBrowser) return 'This browser did not say which site is open. Pick a site to use this time. Nothing is remembered.'
   return linkable ? 'Valid Vault remembers your choice for this app, encrypted in your vault.' : 'Pick a saved site to use this time.'
 }
@@ -2458,6 +2469,7 @@ async function runFill(req, mk) {
   const usable = (login) => !otpOnly || !!(login.totp && totp.isTotpConfig(login.totp))
   const sites = liveSitesOf(tree).filter((candidate) => liveLoginsAt(tree, candidate).some(usable))
   const linkable = isLinkableApp(req)
+  const pageLinkable = isLinkableAppPage(req)
   if (otpOnly) fillHeader('Fill a 2FA code', req.domain || req.appLabel || req.packageName || '')
   let site = null
   let warning = ''
@@ -2468,6 +2480,12 @@ async function runFill(req, mk) {
     if (link && !link.deleted && sites.includes(link.site)) {
       if (linkMatchesApp(link, req)) site = link.site
       else warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
+    }
+  } else if (pageLinkable) {
+    const { link, matches } = appPageLink(tree, req)
+    if (link && sites.includes(link.site)) {
+      if (matches) site = link.site
+      else if (link.cert !== req.appCert) warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
     }
   }
   if (site && linkable) {
@@ -2504,11 +2522,14 @@ async function runFill(req, mk) {
   }
   if (!site) {
     if (!sites.length) { fillMsg(otpOnly ? 'There are no 2FA codes saved yet. Add a setup key to a login in Valid Vault first.' : 'There are no saved logins yet. Add one in Valid Vault first.', 'error'); return }
-    fillHeader(fillPickTitle(req), warning || fillPickNote(req, linkable && !otpOnly))
+    fillHeader(fillPickTitle(req), warning || fillPickNote(req, (linkable || pageLinkable) && !otpOnly))
     site = await chooseSite(sites, false)
     clearFillBody()
     if (linkable && !otpOnly) {
       try { await passwords.setAppLink(req.packageName, site, mk, req.appCert) } catch (e) {}
+    }
+    if (pageLinkable && !otpOnly) {
+      try { await passwords.setAppLink(req.packageName, site, mk, req.appCert, req.webDomain) } catch (e) {}
     }
   }
   const logins = liveLoginsAt(tree, site).filter(usable)
@@ -2528,6 +2549,7 @@ async function saveSite(req, mk) {
   const sites = liveSitesOf(tree)
   if (req.domain) return matchSite(req.domain, sites) || req.domain
   const linkable = isLinkableApp(req)
+  const pageLinkable = isLinkableAppPage(req)
   let warning = ''
   if (linkable) {
     const link = (tree.appLinks || {})[req.packageName]
@@ -2535,11 +2557,16 @@ async function saveSite(req, mk) {
       if (linkMatchesApp(link, req)) return link.site
       warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
     }
+  } else if (pageLinkable) {
+    const { link, matches } = appPageLink(tree, req)
+    if (link && matches) return link.site
+    if (link && link.cert !== req.appCert) warning = 'This app is not signed the way it was when you linked it. Pick a site only if you trust it.'
   }
-  fillHeader(fillPickTitle(req), warning || (linkable ? 'Pick a saved site or type a new one. Valid Vault remembers this for the app, encrypted in your vault.' : fillPickNote(req, false)))
+  fillHeader(fillPickTitle(req), warning || (linkable ? 'Pick a saved site or type a new one. Valid Vault remembers this for the app, encrypted in your vault.' : fillPickNote(req, pageLinkable)))
   const site = await chooseSite(sites, true)
   clearFillBody()
   if (linkable) await passwords.setAppLink(req.packageName, site, mk, req.appCert)
+  if (pageLinkable) await passwords.setAppLink(req.packageName, site, mk, req.appCert, req.webDomain)
   return site
 }
 
@@ -2642,7 +2669,11 @@ async function loadAutofillSettings() {
   list.textContent = ''
   if (!key()) return
   let links = {}
-  try { links = await passwords.listAppLinks(key()) } catch (e) { return }
+  let pages = {}
+  try {
+    links = await passwords.listAppLinks(key())
+    pages = await passwords.listAppLinkPages(key())
+  } catch (e) { return }
   const packages = Object.keys(links).sort()
   if (!packages.length) { list.appendChild(el('div', 'empty', 'No linked apps yet.')); return }
   for (const pkg of packages) {
@@ -2659,6 +2690,7 @@ async function loadAutofillSettings() {
     }))
     head.appendChild(actions)
     row.appendChild(head)
+    if (pages[pkg] && pages[pkg].length) row.appendChild(el('div', 'note', 'Also fills its web pages on ' + pages[pkg].join(', ')))
     list.appendChild(row)
   }
 }

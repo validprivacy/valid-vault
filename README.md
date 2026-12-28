@@ -45,6 +45,10 @@ A local, encrypted, QR code portable password manager that works without a cloud
 >
 > The private browser on Android can now save the page you are on as a bookmark. Tap Bookmark this page at the top of the menu, or hold the Bookmarks button, then unlock and save. See [CHANGELOG.md](CHANGELOG.md) for full details.
 
+> ✅ **Linked Apps Stay Linked - v0.9.5**
+>
+> Apps that show their sign-in as a web page inside the app, like many banking apps, now remember the site you link them to and fill after your fingerprint without asking again. Each link is tied to the app's signature and the page address you linked it on. The private browser's tracker list is refreshed from the current EasyList repository. See [CHANGELOG.md](CHANGELOG.md) for full details.
+
 ---
 
 ## What is Valid Vault?
@@ -148,7 +152,8 @@ As long as any one device still unlocks your vault, nothing is lost: a forgotten
 * Android offers to save new and changed logins to Valid Vault, confirmed with your fingerprint
 * Code boxes for two-factor authentication offer Valid Vault too, and fill the current 2FA code for the chosen login
 * Browsers report the website and match like the extension; apps are linked to a saved site on their first fill, and the link is stored in the encrypted vault, synced, and tied to the app's signature when Android reports it; an app Android does not identify asks before every fill
-* A website is only trusted from a known browser, recognized by its package name and its signing certificate, so a web page inside another app or a look-alike browser never fills from an app link
+* A website is only trusted from a known browser, recognized by its package name and its signing certificate, so a look-alike browser never fills from an app link
+* A web page inside an app fills from that app's link only on the page address you linked it on, and only while the app has the same signature, so any other page inside the app asks first
 
 **Private Browser (Android):**
 
@@ -249,10 +254,10 @@ The reasoning is in [Design Decisions](ROADMAP.md#why-safe-browsing-is-off-in-th
 * Single-file web bundle - build.js bundles the phone app from the extension's own modules into one self-contained HTML file, so both clients share one copy of the core code
 * Android via Capacitor, with native plugins for biometric auth, file saving, autofill, sharing, and the private browser
 * Every library is vendored into the bundle, and the scan path runs without Google SDKs
-* 193 automated tests in `tests/` cover the extension and the phone app, run with `npm test` on Node's built-in test runner, with Playwright as a development tool that drives a headless Chromium
+* 202 automated tests in `tests/` cover the extension and the phone app, run with `npm test` on Node's built-in test runner, with Playwright as a development tool that drives a headless Chromium
 * 27 unit tests in `android/app/src/test` check the Android app's native code that decides which page a login may be filled into, which requests the private browser blocks, how links are cleaned, and how the start page asks for its background, run with `gradlew testDebugUnitTest` and on every push
 
-## Current Status: v0.9.4.8 - Final Bug Fixes and Polish
+## Current Status: v0.9.5 - Final Bug Fixes and Polish
 
 **Completed:**
 
@@ -494,7 +499,7 @@ A custom Capacitor plugin bridges JavaScript to Android's BiometricPrompt. It cr
 A custom Capacitor plugin writes exported files directly to the Downloads folder through Android's MediaStore API, and Capacitor's Filesystem and Share plugins back the native share option.
 
 **Android Autofill:**
-A native autofill service reads which fields a form has, and the contents of only the username, password, and code fields it fills or offers to save, never any other field, and offers one Valid Vault entry that requires authentication. Tapping it opens a separate Valid Vault screen running the same bundled code in its own session, so the unlocked key never crosses from the main app. After fingerprint, device PIN, or password, that screen decrypts the vault, matches the site, and hands Android exactly one username and password for that form. Saving works the same way in reverse: a typed password waits in memory for at most two minutes until you confirm.
+A native autofill service reads which fields a form has, and the contents of only the username, password, and code fields it fills or offers to save, never any other field, and offers one Valid Vault entry that requires authentication. Tapping it opens a separate Valid Vault screen running the same bundled code in its own session, so the unlocked key never crosses from the main app. After fingerprint, device PIN, or password, that screen decrypts the vault, matches the site, and hands Android exactly one username and password for that form. Saving works the same way in reverse: a typed password waits in memory for at most two minutes until you confirm. To tie a link to the app asking, the service reads that app's name and signing certificate, which is why Valid Vault can see the apps on the phone that have a launcher icon; that list is only read on the phone and is never stored or sent.
 
 **Private Browser:**
 The browser is its own Android activity running in a separate process, with the WebView's data directory split off from the vault's. Every page request is checked against Valid Vault's own tracker list and against domains taken from EasyPrivacy and EasyList, which ship as a separate data file under their own license; list domains are blocked only when the page belongs to a different site. Blocked requests get an empty response, and the elements that requested them are hidden along with standard ad slots. Main-frame navigations are cleaned of tracking tags and unwrapped from known redirect links before loading. A script at the start of every frame sets Global Privacy Control, and pages opened from the address bar also carry the Sec-GPC header. Closing the browser deletes its cookies, storage, cache, and history, and opening it clears anything left from a session Android ended early before the first page loads. Browser files are left out of Android backups.

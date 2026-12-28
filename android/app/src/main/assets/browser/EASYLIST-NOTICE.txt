@@ -3,7 +3,7 @@ easylist-domains.txt
 Domain entries extracted from EasyList and EasyPrivacy.
 Source: The EasyList authors (https://easylist.to/)
 Repository: https://github.com/easylist/easylist
-Commit: 43ec79aa85cfcd984711796bf0a2e8a8ae0ddb2c
+Commit: a2b55d1849334516506b213a01ce03b78b482820
 Files: easyprivacy/easyprivacy_trackingservers.txt, easyprivacy/easyprivacy_trackingservers_admiral.txt, easyprivacy/easyprivacy_trackingservers_general.txt, easyprivacy/easyprivacy_trackingservers_international.txt, easyprivacy/easyprivacy_trackingservers_mining.txt, easyprivacy/easyprivacy_trackingservers_notifications.txt, easyprivacy/easyprivacy_trackingservers_thirdparty.txt, easylist/easylist_adservers.txt, easyprivacy/easyprivacy_allowlist.txt, easylist/easylist_allowlist.txt
 
 This file is licensed separately from Valid Vault, under the same terms as its source:
@@ -14,6 +14,6 @@ https://easylist.to/pages/licence.html
 Changes: only plain domain rules were kept, other rule types were dropped, and the entries were sorted.
 Lines starting with @@ are exceptions taken from the allowlists.
 
-Snapshot: taken from the commit above on 2026-10-16, for Valid Vault 0.8.5.
+Snapshot: taken from the commit above on 2026-12-28, for Valid Vault 0.9.5.
 The list ships inside the signed Android app and changes only with an app release, so Android's check of the app signature also covers the list. The browser never downloads block lists.
 This list blocks ads and trackers. Protection against login phishing does not depend on it: logins fill only on the site address they were saved for.

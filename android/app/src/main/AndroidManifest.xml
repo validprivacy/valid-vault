@@ -26,6 +26,10 @@
         <package android:name="com.vivaldi.browser" />
         <package android:name="com.opera.browser" />
         <package android:name="com.opera.mini.native" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

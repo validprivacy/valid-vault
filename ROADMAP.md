@@ -1,10 +1,18 @@
 # Valid Vault - Development Roadmap
 
-**Current Version:** v0.9.4.8 - **Status: Late Beta**
+**Current Version:** v0.9.5 - **Status: Late Beta**
 
 ---
 
 ## Version History (Completed)
+
+### v0.9.5 - Linked Apps Stay Linked (Dec 2026)
+
+* ✅ Apps that show their sign-in as a web page inside the app remember the linked site for that page address and that app signature
+* ✅ App links tied to the app's signature on newer Android versions, with the app's name shown when filling
+* ✅ EasyPrivacy and EasyList snapshot refreshed, with its date written into the notice by blocklist.js
+* ✅ Build tool dependencies updated so the dependency audit passes on every push
+* ✅ 202 automated tests
 
 ### v0.9.4.8 - Bookmark This Page (Nov 2026)
 
