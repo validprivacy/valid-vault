@@ -5,6 +5,16 @@ All notable changes to Valid Vault will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.5.1] - 2026-12-31
+
+The extension's store name is now Valid Vault: Offline Password Manager, shown in eight languages.
+
+### Changed
+
+* **Store name and summary in eight languages.** The extension's name and summary come from translations in English, German, Spanish, French, Italian, Dutch, Polish, and Brazilian Portuguese, picked by the browser's language.
+* **About.** Shows the new name, says Valid Vault is also on Google Play, and links to Google Play, the Discord, the Valid Privacy website, and the extension's reviews.
+* **Build tools updated.** The Capacitor CLI's build dependencies move to versions with the latest security fixes.
+
 ## [0.9.5] - 2026-12-28
 
 Apps that show their login inside the app, like many banking apps, remember the site you linked them to, the private browser's tracker list is refreshed, and the build tools are updated.

@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Mots de passe hors ligne",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Gestionnaire de mots de passe hors ligne. Sans compte ni cloud. Saisie automatique, codes 2FA et synchronisation Android par QR.",
+    "description": "Extension summary"
+  }
+}

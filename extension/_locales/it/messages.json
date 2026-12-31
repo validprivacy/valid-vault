@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Gestore Password Offline",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Gestore password offline. Senza account né cloud. Compilazione automatica nel browser, codici 2FA e sincronizzazione Android via QR.",
+    "description": "Extension summary"
+  }
+}

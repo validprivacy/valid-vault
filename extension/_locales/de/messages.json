@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Offline-Passwort-Manager",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Passwort Manager offline. Ohne Konto, ohne Cloud. Autofill im Browser, 2FA-Codes und Sync mit Android per QR-Code.",
+    "description": "Extension summary"
+  }
+}

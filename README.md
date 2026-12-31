@@ -257,7 +257,7 @@ The reasoning is in [Design Decisions](ROADMAP.md#why-safe-browsing-is-off-in-th
 * 202 automated tests in `tests/` cover the extension and the phone app, run with `npm test` on Node's built-in test runner, with Playwright as a development tool that drives a headless Chromium
 * 27 unit tests in `android/app/src/test` check the Android app's native code that decides which page a login may be filled into, which requests the private browser blocks, how links are cleaned, and how the start page asks for its background, run with `gradlew testDebugUnitTest` and on every push
 
-## Current Status: v0.9.5 - Final Bug Fixes and Polish
+## Current Status: v0.9.5.1 - Final Bug Fixes and Polish
 
 **Completed:**
 

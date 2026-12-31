@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Offline Wachtwoordmanager",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Offline wachtwoordmanager. Geen account, geen cloud. Automatisch invullen in je browser, 2FA-codes en QR-sync met Android.",
+    "description": "Extension summary"
+  }
+}

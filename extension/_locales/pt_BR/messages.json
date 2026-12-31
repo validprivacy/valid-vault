@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Gerenciador de Senhas Offline",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Gerenciador de senhas offline. Sem conta e sem nuvem. Preenchimento automático, códigos 2FA e sincronização com Android via QR.",
+    "description": "Extension summary"
+  }
+}

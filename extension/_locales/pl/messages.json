@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Menedżer Haseł Offline",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Menedżer haseł offline. Bez konta i chmury. Autowypełnianie w przeglądarce, kody 2FA i synchronizacja z Androidem przez QR.",
+    "description": "Extension summary"
+  }
+}

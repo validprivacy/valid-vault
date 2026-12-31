@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Valid Vault: Gestor de Contraseñas Offline",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Gestor de contraseñas offline. Sin cuenta ni nube. Autocompletado en el navegador, códigos 2FA y sincronización con Android por QR.",
+    "description": "Extension summary"
+  }
+}

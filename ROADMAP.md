@@ -1,6 +1,6 @@
 # Valid Vault - Development Roadmap
 
-**Current Version:** v0.9.5 - **Status: Late Beta**
+**Current Version:** v0.9.5.1 - **Status: Late Beta**
 
 ---
 

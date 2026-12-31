@@ -1,7 +1,7 @@
 {
   "name": "valid-vault",
   "license": "SEE LICENSE IN LICENSE.md",
-  "version": "0.9.5",
+  "version": "0.9.5.1",
   "description": "Local password manager with fingerprint authentication",
   "scripts": {
     "test": "node --test \"tests/*_test.mjs\""
@@ -18,7 +18,7 @@
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "8.0.5"
+      "tar": "8.2.3"
     }
   }
 }
